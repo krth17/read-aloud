@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spelling Quiz 🎤</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+  text-align: center;
+}
+
+.container {
+  padding: 20px;
+}
+
+button {
+  padding: 12px 18px;
+  margin: 10px;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  background: #ff7a18;
+  color: white;
+}
+
+select {
+  padding: 10px;
+  font-size: 16px;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  margin-top: 20px;
+}
+
+.hidden {
+  display: none;
+}
+
+table {
+  width: 100%;
+  margin-top: 20px;
+}
+
+td, th {
+  padding: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🔤 Spelling Quiz</h1>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="card">
+  <h3>Select Word List</h3>
+  <select id="wordList">
+    <option value="3">3 Letter Words</option>
+    <option value="4">4 Letter Words</option>
+  </select>
+  <br>
+  <button onclick="startGame()">Start ▶</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="card hidden">
+  <h2 id="wordDisplay"></h2>
+  <button onclick="listen()">🎤 Listen</button>
+  <button onclick="endWord()">❌ End</button>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="resultScreen" class="card hidden">
+  <h2>🎉 Results</h2>
+  <div id="score"></div>
+  <table border="1">
+    <thead>
+      <tr><th>Word</th><th>Correct</th><th>Time (s)</th></tr>
+    </thead>
+    <tbody id="resultTable"></tbody>
+  </table>
+</div>
+
+</div>
+
+<script>
+const wordLists = {
+  "3": ["cat", "dog", "sun", "bat", "pen"],
+  "4": ["late", "ball", "tree", "fish", "milk"]
+};
+
+let words = [];
+let current = 0;
+let score = 0;
+let startTime;
+let results = [];
+
+function shuffle(array) {
+  return array.sort(() => Math.random() - 0.5);
+}
+
+function startGame() {
+  const selected = document.getElementById("wordList").value;
+  words = shuffle([...wordLists[selected]]);
+  current = 0;
+  score = 0;
+  results = [];
+
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("gameScreen").classList.remove("hidden");
+
+  nextWord();
+}
+
+function nextWord() {
+  if (current >= words.length) {
+    endGame();
+    return;
+  }
+
+  document.getElementById("wordDisplay").innerText = words[current];
+  startTime = Date.now();
+}
+
+function listen() {
+  if (!('webkitSpeechRecognition' in window)) {
+    alert("Speech recognition not supported");
+    return;
+  }
+
+  const recognition = new webkitSpeechRecognition();
+  recognition.lang = "en-US";
+
+  recognition.onresult = function(event) {
+    const spoken = event.results[0][0].transcript.toLowerCase();
+    checkAnswer(spoken);
+  };
+
+  recognition.start();
+}
+
+function checkAnswer(spoken) {
+  const word = words[current];
+  const correct = spoken.includes(word);
+
+  if (correct) score++;
+
+  finishWord(correct);
+}
+
+function endWord() {
+  finishWord(false);
+}
+
+function finishWord(correct) {
+  const word = words[current];
+  const timeTaken = ((Date.now() - startTime) / 1000).toFixed(1);
+
+  results.push({word, correct, timeTaken});
+
+  spellWord(word);
+
+  current++;
+  setTimeout(nextWord, 1500);
+}
+
+function spellWord(word) {
+  const spelled = word.split('').join('-').toUpperCase();
+  const msg = new SpeechSynthesisUtterance(spelled + " ... " + word);
+  speechSynthesis.speak(msg);
+}
+
+function endGame() {
+  document.getElementById("gameScreen").classList.add("hidden");
+  document.getElementById("resultScreen").classList.remove("hidden");
+
+  document.getElementById("score").innerText =
+    "Score: " + score + " / " + words.length;
+
+  const table = document.getElementById("resultTable");
+  table.innerHTML = "";
+
+  results.forEach(r => {
+    table.innerHTML += `
+      <tr>
+        <td>${r.word}</td>
+        <td>${r.correct ? "✅" : "❌"}</td>
+        <td>${r.timeTaken}</td>
+      </tr>
+    `;
+  });
+}
+</script>
+
+</body>
+</html>
